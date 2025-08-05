@@ -107,7 +107,7 @@
 )
 
 (define-private (assert-authorized (user principal))
-  (asserts! (is-authorized user) ERR-UNAUTHORIZED)
+  (ok (asserts! (is-authorized user) ERR-UNAUTHORIZED))
 )
 
 ;; ===================================================================
@@ -119,7 +119,7 @@
     (supplier-id (var-get next-supplier-id))
     (current-height stacks-block-height)
   )
-    (assert-authorized tx-sender)
+    (try! (assert-authorized tx-sender))
     (asserts! (> (len name) u0) ERR-INVALID-INPUT)
 
     (map-set suppliers
@@ -142,7 +142,7 @@
   (let (
     (supplier-data (unwrap! (map-get? suppliers { supplier-id: supplier-id }) ERR-SUPPLIER-NOT-FOUND))
   )
-    (assert-authorized tx-sender)
+    (try! (assert-authorized tx-sender))
     (asserts! (> (len name) u0) ERR-INVALID-INPUT)
 
     (map-set suppliers
@@ -161,7 +161,7 @@
   (let (
     (supplier-data (unwrap! (map-get? suppliers { supplier-id: supplier-id }) ERR-SUPPLIER-NOT-FOUND))
   )
-    (assert-authorized tx-sender)
+    (try! (assert-authorized tx-sender))
 
     (map-set suppliers
       { supplier-id: supplier-id }
@@ -187,7 +187,7 @@
     (item-id (var-get next-item-id))
     (current-height stacks-block-height)
   )
-    (assert-authorized tx-sender)
+    (try! (assert-authorized tx-sender))
     (asserts! (> (len name) u0) ERR-INVALID-INPUT)
     (asserts! (is-some (map-get? suppliers { supplier-id: supplier-id })) ERR-SUPPLIER-NOT-FOUND)
 
@@ -209,7 +209,10 @@
 
     ;; Record initial stock movement if stock > 0
     (if (> initial-stock u0)
-      (unwrap! (record-stock-movement item-id "IN" initial-stock u0 initial-stock "Initial stock") ERR-INVALID-INPUT)
+      (begin
+        (unwrap! (record-stock-movement item-id "IN" initial-stock u0 initial-stock "Initial stock") ERR-INVALID-INPUT)
+        true
+      )
       true
     )
 
@@ -231,7 +234,7 @@
     (item-data (unwrap! (map-get? items { item-id: item-id }) ERR-ITEM-NOT-FOUND))
     (current-height stacks-block-height)
   )
-    (assert-authorized tx-sender)
+    (try! (assert-authorized tx-sender))
     (asserts! (> (len name) u0) ERR-INVALID-INPUT)
 
     (map-set items
@@ -252,7 +255,7 @@
     (item-data (unwrap! (map-get? items { item-id: item-id }) ERR-ITEM-NOT-FOUND))
     (current-height stacks-block-height)
   )
-    (assert-authorized tx-sender)
+    (try! (assert-authorized tx-sender))
 
     (map-set items
       { item-id: item-id }
@@ -280,7 +283,7 @@
     (new-stock (+ current-stock quantity))
     (current-height stacks-block-height)
   )
-    (assert-authorized tx-sender)
+    (try! (assert-authorized tx-sender))
     (asserts! (> quantity u0) ERR-INVALID-QUANTITY)
 
     ;; Update item stock
@@ -309,7 +312,7 @@
     (new-stock (- current-stock quantity))
     (current-height stacks-block-height)
   )
-    (assert-authorized tx-sender)
+    (try! (assert-authorized tx-sender))
     (asserts! (> quantity u0) ERR-INVALID-QUANTITY)
     (asserts! (>= current-stock quantity) ERR-INSUFFICIENT-STOCK)
 
@@ -338,7 +341,7 @@
     (current-stock (get current-stock item-data))
     (current-height stacks-block-height)
   )
-    (assert-authorized tx-sender)
+    (try! (assert-authorized tx-sender))
 
     ;; Update item stock
     (map-set items
@@ -405,7 +408,7 @@
   (let (
     (alert-data (unwrap! (map-get? low-stock-alerts { alert-id: alert-id }) ERR-ITEM-NOT-FOUND))
   )
-    (assert-authorized tx-sender)
+    (try! (assert-authorized tx-sender))
 
     (map-set low-stock-alerts
       { alert-id: alert-id }
@@ -474,7 +477,7 @@
 
 (define-public (set-business-name (name (string-ascii 128)))
   (begin
-    (assert-authorized tx-sender)
+    (try! (assert-authorized tx-sender))
     (var-set business-name name)
     (ok true)
   )
@@ -530,7 +533,7 @@
 
 (define-public (bulk-stock-adjustment (adjustments (list 10 { item-id: uint, new-quantity: uint, reference: (string-ascii 128) })))
   (begin
-    (assert-authorized tx-sender)
+    (try! (assert-authorized tx-sender))
     (ok (map process-stock-adjustment adjustments))
   )
 )
